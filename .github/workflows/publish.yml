@@ -6,7 +6,6 @@ on:
   workflow_dispatch:
 
 permissions:
-  actions: write
   contents: read
 
 jobs:
@@ -32,7 +31,16 @@ jobs:
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
+  # O GitHub desliga agendamentos (cron) apos 60 dias sem atividade no repositorio.
+  # Reativar o proprio workflow pela API zera esse prazo. Nao depende de action de terceiros.
   keepalive:
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
     steps:
-      - uses: gautamkrishnar/keepalive-workflow@v2
+      - name: Manter agendamento ativo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/publish.yml/enable"
